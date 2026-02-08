@@ -5,7 +5,6 @@ import {
 	S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import crypto from "crypto";
 import dotenv from "dotenv";
 import "dotenv/config";
 import { eq } from "drizzle-orm";
@@ -13,6 +12,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import express, { Request, Response } from "express";
 import multer from "multer";
 import { images } from "./db/schema";
+import { randomImageName } from "./lib/utils";
 
 const db = drizzle(process.env.DATABASE_URL!);
 
@@ -25,8 +25,6 @@ const bucketName = process.env.BUCKET_NAME;
 const bucketRegion = process.env.BUCKET_REGION;
 const accessKey = process.env.ACCESS_KEY;
 const secretAccessKey = process.env.SECRET_ACCESS_KEY;
-
-const randomImageName = () => crypto.randomBytes(32).toString("hex");
 
 const s3 = new S3Client({
 	credentials: {
@@ -52,7 +50,7 @@ app.post(
 			ContentType: req.file?.mimetype,
 		});
 
-		await db.insert(images).values({
+		const newImage = await db.insert(images).values({
 			imageName,
 		});
 

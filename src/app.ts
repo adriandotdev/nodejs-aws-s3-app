@@ -14,6 +14,8 @@ import multer from "multer";
 import { images } from "./db/schema";
 import { randomImageName } from "./lib/utils";
 
+const API_URL = process.env.API_BASE_URL;
+
 const db = drizzle(process.env.DATABASE_URL!);
 
 const storage = multer.memoryStorage();
@@ -40,7 +42,7 @@ app.use(express.json());
 app.post(
 	"/api/v1/images/upload",
 	upload.single("image"),
-	async (req: Request, response: Response) => {
+	async (req: Request, res: Response) => {
 		const imageName = randomImageName();
 
 		const command = new PutObjectCommand({
@@ -50,13 +52,18 @@ app.post(
 			ContentType: req.file?.mimetype,
 		});
 
-		const newImage = await db.insert(images).values({
-			imageName,
-		});
+		const newImage = await db
+			.insert(images)
+			.values({
+				imageName,
+			})
+			.returning({ id: images.id });
 
 		await s3.send(command);
 
-		return response.status(201).json({
+		res.setHeader("Location", `${API_URL}/api/v1/images/${newImage[0].id}`);
+
+		return res.status(201).json({
 			message: "Image successfully uploaded!",
 		});
 	},
